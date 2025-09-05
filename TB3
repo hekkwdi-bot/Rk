@@ -1,0 +1,515 @@
+-- UNIVERSAL MENU + BRONX 3 AUTO FARM + COORDINATES
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Удаляем старый GUI если существует
+if playerGui:FindFirstChild("UniversalMenu") then
+    playerGui.UniversalMenu:Destroy()
+end
+
+--=== ПЕРЕМЕННЫЕ ===--
+local AutoFarm = false
+local AutoCollect = false
+local FarmSpeed = 1
+local Noclip = false
+local GodMode = false
+local wsValue = 16
+local jpValue = 50
+local currentCoords = "X: 0, Y: 0, Z: 0"
+
+--=== СОЗДАНИЕ КАСТОМНОГО ИНТЕРФЕЙСА ===--
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "UniversalMenu"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 350, 0, 400)
+mainFrame.Position = UDim2.new(0.1, 0, 0.1, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+mainFrame.BorderSizePixel = 1
+mainFrame.BorderColor3 = Color3.fromRGB(60, 60, 80)
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.ZIndex = 2
+
+-- Заголовок
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, 0, 0, 30)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Text = "🎮 UNIVERSAL MENU"
+title.Font = Enum.Font.Code
+title.TextSize = 16
+title.ZIndex = 3
+
+-- Вкладки
+local tabsContainer = Instance.new("Frame")
+tabsContainer.Name = "TabsContainer"
+tabsContainer.Size = UDim2.new(1, 0, 0, 30)
+tabsContainer.Position = UDim2.new(0, 0, 0, 30)
+tabsContainer.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+tabsContainer.BorderSizePixel = 0
+tabsContainer.ZIndex = 2
+
+-- Контент вкладок
+local contentFrame = Instance.new("ScrollingFrame")
+contentFrame.Name = "ContentFrame"
+contentFrame.Size = UDim2.new(1, -10, 1, -70)
+contentFrame.Position = UDim2.new(0, 5, 0, 65)
+contentFrame.BackgroundTransparency = 1
+contentFrame.BorderSizePixel = 0
+contentFrame.ScrollBarThickness = 4
+contentFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+contentFrame.ZIndex = 2
+
+-- Кнопка закрытия
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Size = UDim2.new(0, 25, 0, 25)
+closeButton.Position = UDim2.new(1, -30, 0, 5)
+closeButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.Text = "X"
+closeButton.Font = Enum.Font.Code
+closeButton.TextSize = 14
+closeButton.ZIndex = 3
+
+-- Создание вкладок
+local tabs = {"Main", "Bronx", "Coords", "Player"}
+local tabButtons = {}
+local currentTab = "Main"
+
+for i, tabName in ipairs(tabs) do
+    local tabButton = Instance.new("TextButton")
+    tabButton.Name = tabName
+    tabButton.Size = UDim2.new(0.24, -2, 1, 0)
+    tabButton.Position = UDim2.new((i-1)*0.25, 1, 0, 0)
+    tabButton.BackgroundColor3 = Color3.fromRGB(45, 45, 65)
+    tabButton.TextColor3 = Color3.fromRGB(200, 200, 200)
+    tabButton.Text = tabName
+    tabButton.Font = Enum.Font.Code
+    tabButton.TextSize = 12
+    tabButton.ZIndex = 3
+    tabButton.Parent = tabsContainer
+    
+    tabButton.MouseButton1Click:Connect(function()
+        currentTab = tabName
+        updateContent()
+        updateTabColors()
+    end)
+    
+    tabButtons[tabName] = tabButton
+end
+
+function updateTabColors()
+    for name, button in pairs(tabButtons) do
+        if name == currentTab then
+            button.BackgroundColor3 = Color3.fromRGB(60, 100, 180)
+        else
+            button.BackgroundColor3 = Color3.fromRGB(45, 45, 65)
+        end
+    end
+end
+
+-- Функция обновления контента
+function updateContent()
+    contentFrame:ClearAllChildren()
+    contentFrame.CanvasPosition = Vector2.new(0, 0)
+    
+    if currentTab == "Main" then
+        createMainContent()
+    elseif currentTab == "Bronx" then
+        createBronxContent()
+    elseif currentTab == "Coords" then
+        createCoordContent()
+    elseif currentTab == "Player" then
+        createPlayerContent()
+    end
+end
+
+-- Создание элементов интерфейса
+function createButton(text, callback, yPosition)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -10, 0, 35)
+    button.Position = UDim2.new(0, 5, 0, yPosition or (#contentFrame:GetChildren() * 40 + 10))
+    button.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+    button.TextColor3 = Color3.fromRGB(255, 255, 255)
+    button.Text = text
+    button.Font = Enum.Font.Code
+    button.TextSize = 12
+    button.ZIndex = 3
+    button.Parent = contentFrame
+    
+    button.MouseButton1Click:Connect(callback)
+    
+    return button
+end
+
+function createToggle(text, default, callback, yPosition)
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Size = UDim2.new(1, -10, 0, 30)
+    toggleFrame.Position = UDim2.new(0, 5, 0, yPosition or (#contentFrame:GetChildren() * 35 + 10))
+    toggleFrame.BackgroundTransparency = 1
+    toggleFrame.ZIndex = 2
+    toggleFrame.Parent = contentFrame
+    
+    local toggleButton = Instance.new("TextButton")
+    toggleButton.Size = UDim2.new(0, 50, 0, 20)
+    toggleButton.Position = UDim2.new(1, -50, 0.5, -10)
+    toggleButton.BackgroundColor3 = default and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(70, 70, 90)
+    toggleButton.Text = ""
+    toggleButton.ZIndex = 3
+    toggleButton.Parent = toggleFrame
+    
+    local toggleLabel = Instance.new("TextLabel")
+    toggleLabel.Size = UDim2.new(1, -60, 1, 0)
+    toggleLabel.Position = UDim2.new(0, 0, 0, 0)
+    toggleLabel.BackgroundTransparency = 1
+    toggleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleLabel.Text = text
+    toggleLabel.Font = Enum.Font.Code
+    toggleLabel.TextSize = 12
+    toggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    toggleLabel.ZIndex = 2
+    toggleLabel.Parent = toggleFrame
+    
+    toggleButton.MouseButton1Click:Connect(function()
+        local newValue = not (toggleButton.BackgroundColor3 == Color3.fromRGB(0, 170, 0))
+        toggleButton.BackgroundColor3 = newValue and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(70, 70, 90)
+        callback(newValue)
+    end)
+    
+    return toggleFrame
+end
+
+function createSlider(text, min, max, default, callback, yPosition)
+    local sliderFrame = Instance.new("Frame")
+    sliderFrame.Size = UDim2.new(1, -10, 0, 50)
+    sliderFrame.Position = UDim2.new(0, 5, 0, yPosition or (#contentFrame:GetChildren() * 55 + 10))
+    sliderFrame.BackgroundTransparency = 1
+    sliderFrame.ZIndex = 2
+    sliderFrame.Parent = contentFrame
+    
+    local sliderLabel = Instance.new("TextLabel")
+    sliderLabel.Size = UDim2.new(1, 0, 0, 20)
+    sliderLabel.Position = UDim2.new(0, 0, 0, 0)
+    sliderLabel.BackgroundTransparency = 1
+    sliderLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    sliderLabel.Text = text .. ": " .. default
+    sliderLabel.Font = Enum.Font.Code
+    sliderLabel.TextSize = 12
+    sliderLabel.TextXAlignment = Enum.TextXAlignment.Left
+    sliderLabel.ZIndex = 2
+    sliderLabel.Parent = sliderFrame
+    
+    local sliderTrack = Instance.new("Frame")
+    sliderTrack.Size = UDim2.new(1, 0, 0, 6)
+    sliderTrack.Position = UDim2.new(0, 0, 0, 30)
+    sliderTrack.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+    sliderTrack.BorderSizePixel = 0
+    sliderTrack.ZIndex = 2
+    sliderTrack.Parent = sliderFrame
+    
+    local sliderThumb = Instance.new("Frame")
+    sliderThumb.Size = UDim2.new(0, 12, 0, 18)
+    sliderThumb.Position = UDim2.new((default - min) / (max - min), -6, 0, 24)
+    sliderThumb.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+    sliderThumb.BorderSizePixel = 0
+    sliderThumb.ZIndex = 3
+    sliderThumb.Parent = sliderFrame
+    
+    local dragging = false
+    
+    local function updateValue(x)
+        local relativeX = math.clamp(x - sliderTrack.AbsolutePosition.X, 0, sliderTrack.AbsoluteSize.X)
+        local value = min + (relativeX / sliderTrack.AbsoluteSize.X) * (max - min)
+        value = math.floor(value)
+        
+        sliderThumb.Position = UDim2.new((value - min) / (max - min), -6, 0, 24)
+        sliderLabel.Text = text .. ": " .. value
+        callback(value)
+    end
+    
+    sliderThumb.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+        end
+    end)
+    
+    sliderThumb.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            updateValue(input.Position.X)
+        end
+    end)
+    
+    sliderTrack.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            updateValue(input.Position.X)
+        end
+    end)
+    
+    return sliderFrame
+end
+
+-- Содержимое вкладок
+function createMainContent()
+    createButton("🔄 REFRESH CHARACTER", function()
+        if player.Character then
+            player.Character:BreakJoints()
+        end
+    end, 10)
+    
+    createToggle("🚷 NO CLIP", Noclip, function(value)
+        Noclip = value
+    end, 60)
+end
+
+function createBronxContent()
+    createToggle("💰 AUTO FARM MONEY", AutoFarm, function(value)
+        AutoFarm = value
+        if value then
+            print("Auto Farm STARTED!")
+        else
+            print("Auto Farm STOPPED!")
+        end
+    end, 10)
+    
+    createToggle("🎯 AUTO COLLECT MONEY", AutoCollect, function(value)
+        AutoCollect = value
+        if value then
+            print("Auto Collect STARTED!")
+        else
+            print("Auto Collect STOPPED!")
+        end
+    end, 50)
+    
+    createSlider("🚀 FARM SPEED", 1, 10, FarmSpeed, function(value)
+        FarmSpeed = value
+    end, 90)
+    
+    createToggle("🛡️ GOD MODE", GodMode, function(value)
+        GodMode = value
+        if player.Character then
+            local humanoid = player.Character:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.MaxHealth = value and math.huge or 100
+                humanoid.Health = value and math.huge or 100
+            end
+        end
+        if value then
+            print("God Mode ENABLED!")
+        else
+            print("God Mode DISABLED!")
+        end
+    end, 150)
+end
+
+function createCoordContent()
+    local coordsLabel = Instance.new("TextLabel")
+    coordsLabel.Size = UDim2.new(1, -10, 0, 80)
+    coordsLabel.Position = UDim2.new(0, 5, 0, 10)
+    coordsLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+    coordsLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    coordsLabel.Text = "Current Coordinates:\n" .. currentCoords
+    coordsLabel.Font = Enum.Font.Code
+    coordsLabel.TextSize = 12
+    coordsLabel.TextWrapped = true
+    coordsLabel.ZIndex = 2
+    coordsLabel.Parent = contentFrame
+
+    createButton("🎯 GET COORDINATES", function()
+        local char = player.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local pos = char.HumanoidRootPart.Position
+            currentCoords = string.format("X: %d, Y: %d, Z: %d", math.floor(pos.X), math.floor(pos.Y), math.floor(pos.Z))
+            coordsLabel.Text = "Current Coordinates:\n" .. currentCoords
+            setclipboard(currentCoords)
+            print("Coordinates copied to clipboard!")
+        end
+    end, 100)
+
+    createButton("📋 COPY COORDINATES", function()
+        setclipboard(currentCoords)
+        print("Coordinates copied to clipboard!")
+    end, 150)
+end
+
+function createPlayerContent()
+    createSlider("💨 WALKSPEED", 16, 200, wsValue, function(value)
+        wsValue = value
+        if player.Character then
+            player.Character.Humanoid.WalkSpeed = value
+        end
+    end, 10)
+    
+    createSlider("🦘 JUMP POWER", 50, 200, jpValue, function(value)
+        jpValue = value
+        if player.Character then
+            player.Character.Humanoid.JumpPower = value
+        end
+    end, 70)
+end
+
+-- Сборка интерфейса
+mainFrame.Parent = screenGui
+title.Parent = mainFrame
+tabsContainer.Parent = mainFrame
+contentFrame.Parent = mainFrame
+closeButton.Parent = mainFrame
+screenGui.Parent = playerGui
+
+-- Инициализация
+updateContent()
+updateTabColors()
+
+-- Обработчик закрытия
+closeButton.MouseButton1Click:Connect(function()
+    screenGui.Enabled = false
+    print("Menu closed - Press RightShift to reopen")
+end)
+
+-- Горячая клавиша для открытия/закрытия
+UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        screenGui.Enabled = not screenGui.Enabled
+    end
+end)
+
+--=== АВТОФАРМ ДЛЯ BRONX 3 ===--
+spawn(function()
+    while true do
+        if AutoFarm and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            pcall(function()
+                -- Поиск денег в Bronx 3
+                for _, obj in pairs(workspace:GetChildren()) do
+                    if not AutoFarm then break end
+                    
+                    if obj.Name:lower():find("cash") or obj.Name:lower():find("money") or obj.Name:lower():find("dollar") then
+                        local humanoid = player.Character:FindFirstChild("Humanoid")
+                        if humanoid then
+                            humanoid:MoveTo(obj.Position)
+                            task.wait(1 / FarmSpeed)
+                        end
+                    end
+                end
+                
+                -- Поиск NPC для фарма
+                for _, npc in pairs(workspace:GetChildren()) do
+                    if not AutoFarm then break end
+                    
+                    if npc:FindFirstChild("Humanoid") and npc:FindFirstChild("Head") and npc.Name ~= player.Name then
+                        local humanoid = player.Character:FindFirstChild("Humanoid")
+                        if humanoid then
+                            humanoid:MoveTo(npc.Head.Position)
+                            task.wait(2 / FarmSpeed)
+                        end
+                    end
+                end
+            end)
+        end
+        task.wait(0.5)
+    end
+end)
+
+-- Автосбор денег
+spawn(function()
+    while true do
+        if AutoCollect and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            pcall(function()
+                for _, item in pairs(workspace:GetDescendants()) do
+                    if not AutoCollect then break end
+                    
+                    if (item.Name:lower():find("cash") or item.Name:lower():find("money")) and item:IsA("Part") then
+                        player.Character.HumanoidRootPart.CFrame = item.CFrame
+                        task.wait(0.3 / FarmSpeed)
+                    end
+                end
+            end)
+        end
+        task.wait(1)
+    end
+end)
+
+-- Ноклип
+spawn(function()
+    while true do
+        if Noclip and player.Character then
+            for _, part in pairs(player.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
+                end
+            end
+        end
+        task.wait(0.1)
+    end
+end)
+
+-- Защита от смерти
+spawn(function()
+    while true do
+        if GodMode and player.Character then
+            local humanoid = player.Character:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.Health = humanoid.MaxHealth
+            end
+        end
+        task.wait(0.1)
+    end
+end)
+
+-- Авто-обновление координат
+spawn(function()
+    while true do
+        task.wait(1)
+        local char = player.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local pos = char.HumanoidRootPart.Position
+            currentCoords = string.format("X: %d, Y: %d, Z: %d", math.floor(pos.X), math.floor(pos.Y), math.floor(pos.Z))
+            
+            -- Обновляем текст в меню
+            if currentTab == "Coords" then
+                for _, child in pairs(contentFrame:GetChildren()) do
+                    if child:IsA("TextLabel") and child.Text:find("Current Coordinates") then
+                        child.Text = "Current Coordinates:\n" .. currentCoords
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Автоприменение настроек при респавне
+player.CharacterAdded:Connect(function()
+    task.wait(1)
+    if player.Character then
+        local humanoid = player.Character:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.WalkSpeed = wsValue
+            humanoid.JumpPower = jpValue
+            
+            if GodMode then
+                humanoid.MaxHealth = math.huge
+                humanoid.Health = math.huge
+            end
+        end
+    end
+end)
+
+print("UNIVERSAL MENU LOADED!")
+print("Press RightShift to open/close menu")
+print("Bronx 3 Auto Farm + Coordinates Scanner Activated!")
